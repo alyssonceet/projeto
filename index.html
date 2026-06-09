@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz de Informática - Instituto Recanto de Vida</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0b1f3a;color:#222;margin:0}
+.container{max-width:1000px;margin:20px auto;background:#fff;border-radius:15px;padding:20px}
+.logo{text-align:center}
+.logo img{max-width:420px;width:100%}
+h1{text-align:center;color:#0d47a1}
+button{background:#0d6efd;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer}
+input{padding:12px;width:300px}
+.opcao{display:block;width:100%;margin:8px 0;padding:12px}
+.correta{background:#198754!important;color:#fff}
+.errada{background:#dc3545!important;color:#fff}
+.progress{background:#ddd;height:20px;border-radius:10px;overflow:hidden}
+.bar{background:#0d6efd;height:20px;width:0%}
+#quiz,#resultado{display:none}
+#ranking{margin-top:15px;background:#f5f5f5;padding:10px;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="logo">
+<img src="instituto.png" alt="Instituto Recanto de Vida">
+</div>
+<h1>Quiz de Informática Básica</h1>
+
+<div id="inicio">
+<p>Digite seu nome:</p>
+<input id="nomeAluno">
+<button onclick="iniciar()">Iniciar Quiz</button>
+<div id="ranking"></div>
+</div>
+
+<div id="quiz">
+<div class="progress"><div id="bar" class="bar"></div></div>
+<p id="tempo"></p>
+<h3 id="progresso"></h3>
+<h2 id="pergunta"></h2>
+<div id="respostas"></div>
+<button id="prox" onclick="proxima()" style="display:none">Próxima</button>
+</div>
+
+<div id="resultado"></div>
+</div>
+
+<script>
+const perguntas=[
+{pergunta:"O que significa TI?",respostas:["Tecnologia da Informação","Teste Interno","Terminal Internet","Nenhuma"],correta:0},
+{pergunta:"Qual programa cria planilhas?",respostas:["Excel","Word","Paint","Chrome"],correta:0},
+{pergunta:"Qual é um navegador?",respostas:["Chrome","Word","Excel","Windows"],correta:0},
+{pergunta:"Atalho para copiar?",respostas:["Ctrl+C","Ctrl+V","Ctrl+X","Ctrl+Z"],correta:0},
+{pergunta:"Atalho para colar?",respostas:["Ctrl+V","Ctrl+C","Ctrl+X","Ctrl+A"],correta:0},
+{pergunta:"Qual é o cérebro do computador?",respostas:["CPU","Monitor","Mouse","HD"],correta:0},
+{pergunta:"Qual sistema operacional da Microsoft?",respostas:["Windows","Linux","Android","IOS"],correta:0},
+{pergunta:"Qual equipamento imprime?",respostas:["Impressora","Scanner","Monitor","CPU"],correta:0},
+{pergunta:"O que é backup?",respostas:["Cópia de segurança","Vírus","Programa","Pasta"],correta:0},
+{pergunta:"Qual memória é volátil?",respostas:["RAM","SSD","HD","Pendrive"],correta:0},
+{pergunta:"Qual extensão do Word?",respostas:[".docx",".pdf",".jpg",".mp3"],correta:0},
+{pergunta:"Qual extensão do Excel?",respostas:[".xlsx",".docx",".ppt",".png"],correta:0}
+];
+while(perguntas.length<50){perguntas.push({...perguntas[perguntas.length%12]});}
+
+let rodada=[],i=0,pontos=0,nome="",tempo=15,timer;
+
+function embaralhar(a){return [...a].sort(()=>Math.random()-0.5);}
+
+function iniciar(){
+nome=nomeAluno.value.trim();
+if(!nome){alert("Digite seu nome");return;}
+rodada=embaralhar(perguntas).slice(0,10);
+i=0;pontos=0;
+inicio.style.display="none";
+quiz.style.display="block";
+carregar();
+}
+
+function carregar(){
+let q=rodada[i];
+bar.style.width=(i*10)+"%";
+progresso.innerText=`Pergunta ${i+1} de 10`;
+pergunta.innerText=q.pergunta;
+respostas.innerHTML="";
+prox.style.display="none";
+q.respostas.forEach((r,idx)=>{
+let b=document.createElement("button");
+b.className="opcao"; b.innerText=r;
+b.onclick=()=>responder(idx);
+respostas.appendChild(b);
+});
+iniciarTempo();
+}
+
+function iniciarTempo(){
+clearInterval(timer);
+tempo=30;
+tempoEl();
+timer=setInterval(()=>{
+tempo--;
+tempoEl();
+if(tempo<=0){clearInterval(timer);proxima();}
+},1000);
+}
+function tempoEl(){document.getElementById("tempo").innerText="⏱️ "+tempo+"s";}
+
+function responder(idx){
+clearInterval(timer);
+let q=rodada[i];
+let ops=document.querySelectorAll(".opcao");
+ops.forEach(o=>o.disabled=true);
+if(idx===q.correta){pontos++;ops[idx].classList.add("correta");}
+else{ops[idx].classList.add("errada");ops[q.correta].classList.add("correta");}
+prox.style.display="inline-block";
+}
+
+function proxima(){i++; if(i<10) carregar(); else finalizar();}
+
+function finalizar(){
+let rank=JSON.parse(localStorage.getItem("rankingQuiz")||"[]");
+rank.push({nome,pontos});
+rank.sort((a,b)=>b.pontos-a.pontos);
+rank=rank.slice(0,10);
+localStorage.setItem("rankingQuiz",JSON.stringify(rank));
+quiz.style.display="none";
+resultado.style.display="block";
+resultado.innerHTML=`<h2>Resultado</h2><p>${nome}: ${pontos}/10</p><p>${pontos*10}%</p><button onclick="location.reload()">Jogar Novamente</button>`;
+}
+
+function mostrarRanking(){
+let rank=JSON.parse(localStorage.getItem("rankingQuiz")||"[]");
+let h="<h3>🏆 Ranking</h3>";
+rank.forEach((r,n)=>{
+let m=n==0?"🥇":n==1?"🥈":n==2?"🥉":"";
+h+=`<div>${m} ${r.nome} - ${r.pontos} pts</div>`;
+});
+ranking.innerHTML=h;
+}
+mostrarRanking();
+</script>
+</body>
+</html>
